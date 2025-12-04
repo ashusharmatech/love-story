@@ -1,0 +1,23 @@
+# Add git ignore patterns
+.git/
+
+# Development files
+add_photos.py
+*.py
+__pycache__/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Temporary
+*.tmp
+.cache/
