@@ -152,6 +152,86 @@ class MusicPlayer {
         // YouTube API ready callback
         window.onYouTubeIframeAPIReady = () => {
             clearTimeout(this.apiLoadTimeout);
+            this.initializePlayer();
+        };
+    }
+
+    initializePlayer() {
+        try {
+            // Initialize first player
+            this.player = new YT.Player('ytPlayer', {
+                height: '0',
+                width: '0',
+                videoId: this.playlist[0].videoId,
+                playerVars: {
+                    autoplay: 0,
+                    controls: 0,
+                    disablekb: 1,
+                    fs: 0,
+                    modestbranding: 1,
+                    playsinline: 1
+                },
+                events: {
+                    onReady: (event) => this.onPlayer1Ready(event),
+                    onStateChange: (event) => this.onPlayerStateChange(event),
+                    onError: (event) => this.onPlayerError(event)
+                }
+            });
+
+            // Initialize second player for crossfade
+            this.player2 = new YT.Player('ytPlayer2', {
+                height: '0',
+                width: '0',
+                videoId: this.playlist[1].videoId,
+                playerVars: {
+                    autoplay: 0,
+                    controls: 0,
+                    disablekb: 1,
+                    fs: 0,
+                    modestbranding: 1,
+                    playsinline: 1
+                },
+                events: {
+                    onReady: (event) => this.onPlayer2Ready(event),
+                    onError: (event) => this.onPlayerError(event)
+                }
+            });
+        } catch (error) {
+            console.error('Error initializing YouTube player:', error);
+            this.showError('Music player error');
+        }
+    }
+
+    onPlayer1Ready(event) {
+        this.playerReady = true;
+        if (this.player && this.player.setVolume) {
+            this.player.setVolume(this.volume * 100);
+        }
+        this.checkBothPlayersReady();
+    }
+
+    onPlayer2Ready(event) {
+        this.player2Ready = true;
+        if (this.player2 && this.player2.setVolume) {
+            this.player2.setVolume(0); // Start muted
+        }
+        this.checkBothPlayersReady();
+    }
+
+    checkBothPlayersReady() {
+        if (this.playerReady && this.player2Ready) {
+            // Auto-start mashup mode on page load
+            setTimeout(() => {
+                this.toggleMashupMode();
+            }, 500);
+            console.log('Music players ready!');
+        }
+    }
+
+
+    onPlayerStateChange(event) {
+        if (event.data === YT.PlayerState.ENDED) {
+            this.playNext();
         } else if (event.data === YT.PlayerState.PLAYING) {
             this.isPlaying = true;
             this.updatePlayButton();
