@@ -34,9 +34,9 @@ class PhotoLightbox {
     }
 
     setupPhotoListeners() {
-        // Make all chapter photos clickable
+        // Make all chapter photos clickable (cover + gallery)
         document.addEventListener('click', (e) => {
-            if (e.target.matches('.chapter-photo img')) {
+            if (e.target.matches('.chapter-photo img') || e.target.matches('.chapter-gallery img')) {
                 this.openLightbox(e.target);
             }
         });
@@ -46,13 +46,15 @@ class PhotoLightbox {
         document.getElementById('lightboxClose').addEventListener('click', () => this.closeLightbox());
         document.getElementById('lightboxPrev').addEventListener('click', () => this.showPrevious());
         document.getElementById('lightboxNext').addEventListener('click', () => this.showNext());
-        document.querySelector('.lightbox-overlay').addEventListener('click', () => this.closeLightbox());
+
+        const overlay = document.querySelector('.lightbox-overlay');
+        if (overlay) overlay.addEventListener('click', () => this.closeLightbox());
     }
 
     setupKeyboardNav() {
         document.addEventListener('keydown', (e) => {
             const lightbox = document.getElementById('photoLightbox');
-            if (!lightbox.classList.contains('active')) return;
+            if (!lightbox || !lightbox.classList.contains('active')) return;
 
             if (e.key === 'Escape') this.closeLightbox();
             if (e.key === 'ArrowLeft') this.showPrevious();
@@ -63,12 +65,18 @@ class PhotoLightbox {
     openLightbox(imgElement) {
         // Get all photos in the same chapter
         const chapter = imgElement.closest('.chapter-content');
-        this.photos = Array.from(chapter.querySelectorAll('.chapter-photo img'));
+        if (!chapter) return;
+
+        // Collect both cover photo and gallery photos
+        this.photos = Array.from(chapter.querySelectorAll('.chapter-photo img, .chapter-gallery img'));
         this.currentIndex = this.photos.indexOf(imgElement);
 
         this.showPhoto(this.currentIndex);
-        document.getElementById('photoLightbox').classList.add('active');
-        document.body.style.overflow = 'hidden';
+        const lightbox = document.getElementById('photoLightbox');
+        if (lightbox) {
+            lightbox.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
     }
 
     closeLightbox() {
