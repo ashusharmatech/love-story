@@ -4,7 +4,10 @@ class MusicPlayer {
         this.currentChapter = 0;
         this.isPlaying = false;
         this.player = null;
+        this.player2 = null; // Second player for crossfade
+        this.activePlayer = 1; // Track which player is currently active (1 or 2)
         this.playerReady = false;
+        this.player2Ready = false;
         this.volume = 0.5;
         this.apiLoadTimeout = null;
         this.lastChapterChangeTime = 0;
@@ -17,7 +20,7 @@ class MusicPlayer {
             { chapter: 1, title: "Apna Bana Le", videoId: "ElZfdU54Cp8", start: 15, end: 60 },
             { chapter: 2, title: "Mast Magan", videoId: "xitd9mEZIHk", start: 0, end: 30 },
             { chapter: 3, title: "Tere Bina Na Guzara", videoId: "Q7ATvKgT0yA", start: 0, end: 74 },
-            { chapter: 4, title: "Tere Liye", videoId: "AlvUuGJccKs", start: 6, end: 86 },
+            { chapter: 4, title: "Tere Liye", videoId: "AlvUuGJccKs", start: 8, end: 86 },
             { chapter: 5, title: "Gal Mitthi", videoId: "7oqyfTpHmZE", start: 0, end: 70 },
             { chapter: 6, title: "Ullam Paadum", videoId: "e8dLwwJ1dsE", start: 0, end: 75 },
             { chapter: 7, title: "Tujhe Kitna", videoId: "AgX2II9si7w", start: 0, end: 90 },
@@ -34,6 +37,11 @@ class MusicPlayer {
         this.shuffleMode = false;
         this.playlistIndex = 0;
         this.segmentCheckInterval = null;
+
+        // Crossfade settings
+        this.crossfadeDuration = 3000; // 3 seconds crossfade
+        this.isFading = false;
+        this.fadeInterval = null;
 
         this.init();
     }
@@ -73,6 +81,7 @@ class MusicPlayer {
                 <button class="player-close" id="closePlayer" title="Close">✕</button>
             </div>
             <div id="ytPlayer" style="display: none;"></div>
+            <div id="ytPlayer2" style="display: none;"></div>
         `;
 
         document.body.insertAdjacentHTML('beforeend', playerHTML);
@@ -143,53 +152,6 @@ class MusicPlayer {
         // YouTube API ready callback
         window.onYouTubeIframeAPIReady = () => {
             clearTimeout(this.apiLoadTimeout);
-            this.initializePlayer();
-        };
-    }
-
-    initializePlayer() {
-        try {
-            this.player = new YT.Player('ytPlayer', {
-                height: '0',
-                width: '0',
-                videoId: this.playlist[0].videoId, // Start with first song (Pardesia)
-                playerVars: {
-                    autoplay: 0,
-                    controls: 0,
-                    disablekb: 1,
-                    fs: 0,
-                    modestbranding: 1,
-                    playsinline: 1
-                },
-                events: {
-                    onReady: (event) => this.onPlayerReady(event),
-                    onStateChange: (event) => this.onPlayerStateChange(event),
-                    onError: (event) => this.onPlayerError(event)
-                }
-            });
-        } catch (error) {
-            console.error('Error initializing YouTube player:', error);
-            this.showError('Music player error');
-        }
-    }
-
-    onPlayerReady(event) {
-        this.playerReady = true;
-        if (this.player && this.player.setVolume) {
-            this.player.setVolume(this.volume * 100);
-        }
-
-        // Auto-start mashup mode on page load
-        setTimeout(() => {
-            this.toggleMashupMode(); // This will start mashup and autoplay
-        }, 500);
-
-        console.log('Music player ready!');
-    }
-
-    onPlayerStateChange(event) {
-        if (event.data === YT.PlayerState.ENDED) {
-            this.playNext();
         } else if (event.data === YT.PlayerState.PLAYING) {
             this.isPlaying = true;
             this.updatePlayButton();
@@ -351,7 +313,16 @@ class MusicPlayer {
 
             try {
                 const currentTime = this.player.getCurrentTime();
-                if (currentTime >= endTime - 0.5) { // 0.5s buffer for smooth transition
+                const fadeStartTime = endTime - (this.crossfadeDuration / 1000); // Start fade 3s before end
+
+                // Start crossfade before song ends
+                if (currentTime >= fadeStartTime && !this.isFading) {
+                    this.isFading = true;
+                    this.startCrossfade();
+                }
+
+                // Switch to next song when fade is complete
+                if (currentTime >= endTime - 0.5) {
                     this.stopSegmentMonitoring();
                     this.playNext();
                 }
@@ -366,6 +337,48 @@ class MusicPlayer {
             clearInterval(this.segmentCheckInterval);
             this.segmentCheckInterval = null;
         }
+    }
+
+    startCrossfade() {
+        if (!this.player || !this.playerReady) return;
+
+        const steps = 30; // Number of volume steps
+        const stepDuration = this.crossfadeDuration / steps;
+        const startVolume = this.volume * 100;
+        const volumeStep = startVolume / steps;
+        let currentStep = 0;
+
+        this.fadeInterval = setInterval(() => {
+            currentStep++;
+            const newVolume = Math.max(0, startVolume - (volumeStep * currentStep));
+
+            try {
+                if (this.player && this.player.setVolume) {
+                    this.player.setVolume(newVolume);
+                }
+            } catch (error) {
+                console.error('Error during crossfade:', error);
+            }
+
+            if (currentStep >= steps) {
+                this.stopCrossfade();
+            }
+        }, stepDuration);
+    }
+
+    stopCrossfade() {
+        if (this.fadeInterval) {
+            clearInterval(this.fadeInterval);
+            this.fadeInterval = null;
+        }
+        this.isFading = false;
+
+        // Restore original volume after fade
+        setTimeout(() => {
+            if (this.player && this.player.setVolume) {
+                this.player.setVolume(this.volume * 100);
+            }
+        }, 500);
     }
 
     updateChapterMusic() {
