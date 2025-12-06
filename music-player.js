@@ -11,21 +11,29 @@ class MusicPlayer {
         this.chapterChangeDebounce = 2000; // 2 seconds minimum between auto-changes
         this.minPlayDuration = 5000; // Minimum 5 seconds before allowing auto-switch
 
-        // YouTube video IDs for each chapter's song
+        // YouTube video IDs for mashup with start and end times (in seconds)
         this.playlist = [
-            { chapter: 0, title: "Man Mast Magan", videoId: "xitd9mEZIHk" },
-            { chapter: 1, title: "Pardesia", videoId: "N4wK3NtVRT0" },
-            { chapter: 2, title: "Suno na ", videoId: "RD5tpBbrtu7yU" },
-            { chapter: 3, title: "Shukran Allah - Kurbaan", videoId: "7-rXm5PWlHs" },
-            { chapter: 4, title: "Ullam Paadum", videoId: "e8dLwwJ1dsE" },
-            { chapter: 5, title: "Raabta - Arijit Singh", videoId: "Jmg7OIpKEAc" },
-            { chapter: 6, title: "Dil Dhadakne Do", videoId: "3mZyHBhZcz0" },
-            { chapter: 7, title: "Jab Koi Baat (Acoustic) - Atif Aslam", videoId: "YR12Z8f1Dh8" },
-            { chapter: 8, title: "Tu Jo Mila (Reprise)", videoId: "aETz_dRDEqg" },
-            { chapter: 9, title: "Agar Tum Saath Ho - Tamasha", videoId: "sK7riqg2mr4" },
-            { chapter: 10, title: "Main Tera - Arijit Singh", videoId: "FJgRJwtkLJE" },
-            { chapter: 11, title: "Perfect (Acoustic) - Ed Sheeran", videoId: "XpUWAMsGTKE" }
+            { chapter: 0, title: "Pardesia", videoId: "N4wK3NtVRT0", start: 0, end: 56 },
+            { chapter: 1, title: "Apna Bana Le", videoId: "ElZfdU54Cp8", start: 15, end: 60 },
+            { chapter: 2, title: "Mast Magan", videoId: "xitd9mEZIHk", start: 0, end: 30 },
+            { chapter: 3, title: "Tere Bina Na Guzara", videoId: "Q7ATvKgT0yA", start: 0, end: 74 },
+            { chapter: 4, title: "Tere Liye", videoId: "AlvUuGJccKs", start: 6, end: 86 },
+            { chapter: 5, title: "Gal Mitthi", videoId: "7oqyfTpHmZE", start: 0, end: 70 },
+            { chapter: 6, title: "Ullam Paadum", videoId: "e8dLwwJ1dsE", start: 0, end: 75 },
+            { chapter: 7, title: "Tujhe Kitna", videoId: "AgX2II9si7w", start: 0, end: 90 },
+            { chapter: 8, title: "Tu Hai To", videoId: "TVbI55pDdaI", start: 28, end: 75 },
+            { chapter: 9, title: "Tere Hawaale", videoId: "KUpwupYj_tY", start: 47, end: 130 },
+            { chapter: 10, title: "Kesariya", videoId: "BddP6PYo2gs", start: 0, end: 70 },
+            { chapter: 11, title: "Dekha Hazaro Dafaa", videoId: "ImnYPjOd1Tw", start: 30, end: 60 },
+            { chapter: 12, title: "Aaj Se Meri", videoId: "NFsEqOBG51M", start: 0, end: 60 },
+            { chapter: 13, title: "Sajni", videoId: "k3g_WjLCsXM", start: 23, end: 110 }
         ];
+
+        // Mashup mode settings
+        this.mashupMode = false;
+        this.shuffleMode = false;
+        this.playlistIndex = 0;
+        this.segmentCheckInterval = null;
 
         this.init();
     }
@@ -43,6 +51,8 @@ class MusicPlayer {
                     <button class="player-btn" id="prevBtn" title="Previous">⏮</button>
                     <button class="player-btn play-pause" id="playPauseBtn" title="Play">▶</button>
                     <button class="player-btn" id="nextBtn" title="Next">⏭</button>
+                    <button class="player-btn mashup-btn" id="playAllBtn" title="Play Mashup">🎵</button>
+                    <button class="player-btn shuffle-btn" id="shuffleBtn" title="Shuffle">🔀</button>
                 </div>
                 <div class="player-info">
                     <div class="song-title" id="songTitle">Loading player...</div>
@@ -50,6 +60,10 @@ class MusicPlayer {
                         <div class="progress-bar">
                             <div class="progress-fill" id="progressFill"></div>
                         </div>
+                    </div>
+                    <div class="mashup-timeline" id="mashupTimeline" style="display: none;">
+                        <div class="timeline-label">Mashup Timeline - Click to jump to song:</div>
+                        <div class="timeline-segments" id="timelineSegments"></div>
                     </div>
                 </div>
                 <div class="player-volume">
@@ -62,6 +76,43 @@ class MusicPlayer {
         `;
 
         document.body.insertAdjacentHTML('beforeend', playerHTML);
+        this.createMashupTimeline();
+    }
+
+    createMashupTimeline() {
+        const container = document.getElementById('timelineSegments');
+        if (!container) return;
+
+        // Calculate total duration
+        const totalDuration = this.playlist.reduce((sum, song) => {
+            return sum + ((song.end || 0) - (song.start || 0));
+        }, 0);
+
+        // Create segments
+        this.playlist.forEach((song, index) => {
+            const duration = (song.end || 0) - (song.start || 0);
+            const percentage = (duration / totalDuration) * 100;
+
+            const segment = document.createElement('div');
+            segment.className = 'timeline-segment';
+            segment.style.width = percentage + '%';
+            segment.dataset.index = index;
+            segment.title = `${song.title} (${duration}s)`;
+
+            const label = document.createElement('span');
+            label.className = 'segment-label';
+            label.textContent = index + 1;
+            segment.appendChild(label);
+
+            segment.addEventListener('click', () => {
+                if (this.mashupMode) {
+                    this.playlistIndex = index;
+                    this.loadChapterSong(index);
+                }
+            });
+
+            container.appendChild(segment);
+        });
     }
 
     loadYouTubeAPI() {
@@ -101,7 +152,7 @@ class MusicPlayer {
             this.player = new YT.Player('ytPlayer', {
                 height: '0',
                 width: '0',
-                videoId: this.playlist[1].videoId,
+                videoId: this.playlist[0].videoId, // Start with first song (Pardesia)
                 playerVars: {
                     autoplay: 0,
                     controls: 0,
@@ -178,6 +229,8 @@ class MusicPlayer {
         const playPauseBtn = document.getElementById('playPauseBtn');
         const prevBtn = document.getElementById('prevBtn');
         const nextBtn = document.getElementById('nextBtn');
+        const playAllBtn = document.getElementById('playAllBtn');
+        const shuffleBtn = document.getElementById('shuffleBtn');
         const volumeSlider = document.getElementById('volumeSlider');
         const volumeBtn = document.getElementById('volumeBtn');
         const closePlayer = document.getElementById('closePlayer');
@@ -185,6 +238,8 @@ class MusicPlayer {
         if (playPauseBtn) playPauseBtn.addEventListener('click', () => this.togglePlay());
         if (prevBtn) prevBtn.addEventListener('click', () => this.playPrevious());
         if (nextBtn) nextBtn.addEventListener('click', () => this.playNext());
+        if (playAllBtn) playAllBtn.addEventListener('click', () => this.toggleMashupMode());
+        if (shuffleBtn) shuffleBtn.addEventListener('click', () => this.toggleShuffle());
         if (volumeSlider) volumeSlider.addEventListener('input', (e) => this.setVolume(e.target.value / 100));
         if (volumeBtn) volumeBtn.addEventListener('click', () => this.toggleMute());
         if (closePlayer) closePlayer.addEventListener('click', () => this.togglePlayer());
@@ -217,9 +272,20 @@ class MusicPlayer {
     playNext() {
         if (!this.player || !this.playerReady) return;
 
-        this.currentChapter = (this.currentChapter + 1) % this.playlist.length;
-        if (this.currentChapter === 0) this.currentChapter = 1; // Skip hero
-        this.loadChapterSong(this.currentChapter);
+        if (this.mashupMode) {
+            // In mashup mode, play through all songs sequentially or shuffled
+            if (this.shuffleMode) {
+                this.playlistIndex = Math.floor(Math.random() * this.playlist.length);
+            } else {
+                this.playlistIndex = (this.playlistIndex + 1) % this.playlist.length;
+            }
+            this.loadChapterSong(this.playlistIndex);
+        } else {
+            // Normal mode: skip hero chapter
+            this.currentChapter = (this.currentChapter + 1) % this.playlist.length;
+            if (this.currentChapter === 0) this.currentChapter = 1;
+            this.loadChapterSong(this.currentChapter);
+        }
     }
 
     playPrevious() {
@@ -239,14 +305,61 @@ class MusicPlayer {
         try {
             this.currentChapter = chapterIndex;
             this.lastChapterChangeTime = Date.now();
-            this.player.loadVideoById(song.videoId);
+
+            // Stop any existing segment monitoring
+            this.stopSegmentMonitoring();
+
+            // Load video and set start time if specified
+            if (song.start !== undefined) {
+                this.player.loadVideoById({
+                    videoId: song.videoId,
+                    startSeconds: song.start,
+                    endSeconds: song.end
+                });
+            } else {
+                this.player.loadVideoById(song.videoId);
+            }
 
             const titleElement = document.getElementById('songTitle');
             if (titleElement) {
-                titleElement.textContent = song.title;
+                const duration = song.end && song.start ? ` (${song.end - song.start}s)` : '';
+                titleElement.textContent = song.title + duration;
+            }
+
+            // Start monitoring for end time if in mashup mode
+            if (this.mashupMode && song.end !== undefined) {
+                this.startSegmentMonitoring(song.end);
+                this.updateTimelineHighlight();
             }
         } catch (error) {
             console.error('Error loading song:', error);
+        }
+    }
+
+    startSegmentMonitoring(endTime) {
+        // Check every 500ms if we've reached the end time
+        this.segmentCheckInterval = setInterval(() => {
+            if (!this.player || !this.playerReady) {
+                this.stopSegmentMonitoring();
+                return;
+            }
+
+            try {
+                const currentTime = this.player.getCurrentTime();
+                if (currentTime >= endTime - 0.5) { // 0.5s buffer for smooth transition
+                    this.stopSegmentMonitoring();
+                    this.playNext();
+                }
+            } catch (error) {
+                console.error('Error monitoring segment:', error);
+            }
+        }, 500);
+    }
+
+    stopSegmentMonitoring() {
+        if (this.segmentCheckInterval) {
+            clearInterval(this.segmentCheckInterval);
+            this.segmentCheckInterval = null;
         }
     }
 
@@ -366,6 +479,88 @@ class MusicPlayer {
         if (this.progressInterval) {
             clearInterval(this.progressInterval);
             this.progressInterval = null;
+        }
+    }
+
+    toggleMashupMode() {
+        this.mashupMode = !this.mashupMode;
+        const btn = document.getElementById('playAllBtn');
+        const timeline = document.getElementById('mashupTimeline');
+
+        if (this.mashupMode) {
+            // Calculate total mashup duration
+            const totalDuration = this.playlist.reduce((sum, song) => {
+                return sum + ((song.end || 0) - (song.start || 0));
+            }, 0);
+            const minutes = Math.floor(totalDuration / 60);
+            const seconds = totalDuration % 60;
+
+            // Start playing all songs from the beginning
+            this.playlistIndex = 0;
+            this.loadChapterSong(this.playlistIndex);
+
+            // Autoplay the mashup
+            setTimeout(() => {
+                if (this.player && this.playerReady) {
+                    this.player.playVideo();
+                }
+            }, 1000); // Small delay to ensure video is loaded
+
+            if (btn) {
+                btn.style.background = 'rgba(255, 179, 198, 0.3)';
+                btn.title = 'Stop Mashup';
+            }
+
+            if (timeline) {
+                timeline.style.display = 'block';
+            }
+
+            document.getElementById('songTitle').textContent = `🎵 Mashup Mode (${minutes}m ${seconds}s total)`;
+            this.updateTimelineHighlight();
+        } else {
+            this.stopSegmentMonitoring();
+
+            if (btn) {
+                btn.style.background = '';
+                btn.title = 'Play Mashup';
+            }
+
+            if (timeline) {
+                timeline.style.display = 'none';
+            }
+
+            this.clearTimelineHighlight();
+        }
+    }
+
+    updateTimelineHighlight() {
+        const segments = document.querySelectorAll('.timeline-segment');
+        segments.forEach((seg, idx) => {
+            if (idx === this.playlistIndex) {
+                seg.classList.add('active');
+            } else {
+                seg.classList.remove('active');
+            }
+        });
+    }
+
+    clearTimelineHighlight() {
+        const segments = document.querySelectorAll('.timeline-segment');
+        segments.forEach(seg => seg.classList.remove('active'));
+    }
+
+    toggleShuffle() {
+        this.shuffleMode = !this.shuffleMode;
+        const btn = document.getElementById('shuffleBtn');
+
+        if (btn) {
+            if (this.shuffleMode) {
+                btn.style.background = 'rgba(255, 179, 198, 0.3)';
+                btn.title = 'Shuffle: ON';
+            } else {
+                btn.style.background = '';
+                btn.title = 'Shuffle: OFF';
+            }
         }
     }
 
