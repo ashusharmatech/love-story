@@ -1,5 +1,15 @@
 /* Advanced Features Styles - Music Player, Timeline, Lightbox, etc. */
 
+/* Hide Timeline */
+.timeline-header,
+.timeline-toggle,
+.timeline-line,
+.timeline-progress,
+.timeline-milestones,
+.timeline-milestone {
+    display: none !important;
+}
+
 /* ==================== MUSIC PLAYER ==================== */
 .music-player {
     position: fixed;
