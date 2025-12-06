@@ -102,26 +102,7 @@ function initParallaxEffects() {
 function initChapterAnimations() {
     const chapterContents = document.querySelectorAll('.chapter-content');
 
-    chapterContents.forEach(content => {
-        // Add hover 3D effect
-        content.addEventListener('mousemove', (e) => {
-            const rect = content.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-
-            const rotateX = (y - centerY) / 20;
-            const rotateY = (centerX - x) / 20;
-
-            content.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(20px)`;
-        });
-
-        content.addEventListener('mouseleave', () => {
-            content.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) translateZ(0)';
-        });
-    });
+    // Removed 3D tilt effect on mousemove
 
     // Animate text elements on scroll
     const textElements = document.querySelectorAll('.chapter-text p, .chapter-quote');
@@ -131,7 +112,6 @@ function initChapterAnimations() {
             if (entry.isIntersecting) {
                 setTimeout(() => {
                     entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
                 }, index * 100);
             }
         });
@@ -141,8 +121,7 @@ function initChapterAnimations() {
 
     textElements.forEach(element => {
         element.style.opacity = '0';
-        element.style.transform = 'translateY(20px)';
-        element.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+        element.style.transition = 'opacity 0.8s ease';
         textObserver.observe(element);
     });
 }
