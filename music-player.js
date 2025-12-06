@@ -178,7 +178,12 @@ class MusicPlayer {
         if (this.player && this.player.setVolume) {
             this.player.setVolume(this.volume * 100);
         }
-        document.getElementById('songTitle').textContent = 'Click play to start';
+
+        // Auto-start mashup mode on page load
+        setTimeout(() => {
+            this.toggleMashupMode(); // This will start mashup and autoplay
+        }, 500);
+
         console.log('Music player ready!');
     }
 
@@ -364,6 +369,11 @@ class MusicPlayer {
     }
 
     updateChapterMusic() {
+        // Don't auto-change songs in mashup mode
+        if (this.mashupMode) {
+            return;
+        }
+
         if (!this.isPlaying || !this.player || !this.playerReady) return;
 
         // Prevent rapid chapter changes
