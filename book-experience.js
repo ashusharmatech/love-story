@@ -142,9 +142,50 @@ class BookExperience {
                 ${photo}
                 <div class="page-text">${text}</div>
                 ${quote ? `<div class="page-quote">${quote}</div>` : ''}
+                
+                ${this.createPhotoGallery(chapter.id)}
             </div>
         `;
     }
+
+    createPhotoGallery(chapterId) {
+        if (typeof PHOTO_MANIFEST === 'undefined' || !PHOTO_MANIFEST[chapterId] || PHOTO_MANIFEST[chapterId].length === 0) {
+            return '';
+        }
+
+        const photos = PHOTO_MANIFEST[chapterId];
+
+        return `
+            <div class="chapter-gallery">
+                <h4 class="gallery-title">Memories</h4>
+                <div class="gallery-grid">
+                    ${photos.map((photoPath, index) => {
+            // Random rotation between -5 and 5 degrees
+            const rotation = Math.random() * 10 - 5;
+            // Random float duration between 3 and 6s
+            const floatDuration = 3 + Math.random() * 3;
+            // Random float delay
+            const floatDelay = Math.random() * 2;
+
+            return `
+                            <div class="gallery-item" style="
+                                --rotation: ${rotation}deg; 
+                                --float-duration: ${floatDuration}s;
+                                --float-delay: ${floatDelay}s;
+                            ">
+                                <img src="${photoPath}" alt="Memory" loading="lazy" onclick="openLightbox(this.src)">
+                            </div>
+                        `;
+        }).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // Helper for lightbox (if not already strictly defined in global scope or needed here)
+    // Note: The existing lightbox.js likely handles the opening, but we added onclick above just in case.
+    // Ideally we rely on the existing lightbox structure if compatible, or just simple open.
+
 
     renderPages() {
         const book = document.getElementById('book');
