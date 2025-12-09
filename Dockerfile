@@ -16,7 +16,7 @@ COPY theme-toggle.js /usr/share/nginx/html/
 COPY timeline.js /usr/share/nginx/html/
 COPY photo-gallery.js /usr/share/nginx/html/
 COPY photo-manifest.js /usr/share/nginx/html/
-COPY photos /usr/share/nginx/html/photos/
+COPY photos/. /usr/share/nginx/html/photos/
 
 # Expose port 80
 EXPOSE 80
