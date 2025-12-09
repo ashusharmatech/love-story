@@ -14,6 +14,9 @@ COPY lightbox.js /usr/share/nginx/html/
 COPY scroll-counters.js /usr/share/nginx/html/
 COPY theme-toggle.js /usr/share/nginx/html/
 COPY timeline.js /usr/share/nginx/html/
+COPY photo-gallery.js /usr/share/nginx/html/
+COPY photo-manifest.js /usr/share/nginx/html/
+COPY photos /usr/share/nginx/html/photos/
 
 # Expose port 80
 EXPOSE 80
