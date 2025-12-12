@@ -21,5 +21,12 @@ COPY photos/. /usr/share/nginx/html/photos/
 # Expose port 80
 EXPOSE 80
 
+# Copy entrypoint script and make executable
+COPY docker-entrypoint.sh /
+RUN chmod +x /docker-entrypoint.sh
+
+# Set entrypoint
+ENTRYPOINT ["/docker-entrypoint.sh"]
+
 # Start nginx
 CMD ["nginx", "-g", "daemon off;"]
